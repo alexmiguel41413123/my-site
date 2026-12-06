@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IsoStore - Premium Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #05020a; color: white; overflow-x: hidden; scroll-behavior: smooth; }
+        .font-logo { font-family: 'Orbitron', sans-serif; }
+        
+        .bg-grid {
+            background-image: linear-gradient(rgba(168, 85, 247, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(168, 85, 247, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -2;
+            mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
+        }
+
+        .bg-glow {
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; height: 100vh;
+            background: radial-gradient(circle at top center, rgba(168, 85, 247, 0.15) 0%, transparent 60%);
+            pointer-events: none; z-index: -1;
+        }
+
+        .valo-agent {
+            position: absolute;
+            pointer-events: none;
+            z-index: -1;
+            transition: transform 0.1s linear;
+            transform-style: preserve-3d;
+            mix-blend-mode: screen;
+            opacity: 0.4;
+        }
+
+        .card-3d {
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+            transform-style: preserve-3d;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-3d:hover {
+            box-shadow: 0 20px 40px rgba(168, 85, 247, 0.2), 0 0 20px rgba(168, 85, 247, 0.1) inset;
+            border-color: rgba(168, 85, 247, 0.6);
+        }
+        
+        .card-3d::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(168, 85, 247, 0.15) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .card-3d:hover::before { opacity: 1; }
+
+        .card-content { transform: translateZ(30px); }
+
+        .neon-text { text-shadow: 0 0 10px rgba(168, 85, 247, 0.8), 0 0 20px rgba(168, 85, 247, 0.4); }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #05020a; }
+        ::-webkit-scrollbar-thumb { background: #a855f7; border-radius: 4px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+
+        .modal-overlay { background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(12px); transition: opacity 0.25s ease; }
+        .modal-overlay > div {
+            opacity: 0;
+            transform: translateY(12px) scale(0.98);
+            transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .modal-overlay.opacity-100 > div { opacity: 1; transform: translateY(0) scale(1); }
+
+        .feature-list li {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+            color: #a1a1aa;
+        }
+        .feature-list li::before {
+            content: "•";
+            color: #c084fc;
+            font-weight: bold;
+            display: inline-block;
+            width: 1em;
+            margin-left: -1em;
+        }
+
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <!-- Personagens do Valorant -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <img src="https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png" class="valo-agent top-40 -left-20 w-[500px]" data-speed="0.05" alt="Jett">
+        <img src="https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46bcc/fullportrait.png" class="valo-agent top-20 -right-32 w-[600px]" data-speed="0.08" alt="Reyna">
+        <img src="https://media.valorant-api.com/agents/8e253930-4c05-31dd-1b6c-968525494517/fullportrait.png" class="valo-agent bottom-0 left-1/4 w-[400px]" data-speed="0.03" alt="Omen">
+    </div>
+
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 top-0 left-0 flex items-center justify-between px-8 py-4 bg-[#05020a]/90 backdrop-blur-md border-b border-purple-900/50 shadow-lg transition-all">
+        <div class="flex items-center gap-3">
+            <div class="text-2xl font-black text-white font-logo tracking-widest">ISO<span class="text-purple-500">STORE</span></div>
+        </div>
+        <div class="hidden md:flex gap-8 text-sm font-semibold text-gray-400 uppercase tracking-wider">
+            <a href="#produtos" class="hover:text-purple-400 transition">Produtos</a>
+            <a href="#" onclick="openModal('termsModal')" class="hover:text-purple-400 transition">Termos</a>
+            <a href="https://discord.gg/SasEFU6zKk" target="_blank" class="hover:text-purple-400 transition">Suporte</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <main class="flex-1 flex flex-col items-center justify-center relative z-10 pt-24">
+        <div class="w-full min-h-[60vh] flex items-center justify-center relative px-4 mt-10">
+            <div class="text-center max-w-4xl relative z-10">
+                <div class="inline-block bg-purple-500/10 border border-purple-500/30 text-purple-400 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-6 animate-fade-in backdrop-blur-sm">
+                    A loja número #1 do Brasil
+                </div>
+                <h1 class="text-6xl md:text-8xl font-black tracking-tighter leading-[1.1] mb-6 drop-shadow-2xl">
+                    DOMINE O <br/>
+                    <span class="text-purple-500 italic neon-text">JOGO</span> <br/>
+                    COM ISO
+                </h1>
+                <p class="text-gray-300 max-w-2xl mx-auto text-lg mb-10 leading-relaxed backdrop-blur-sm drop-shadow-md">
+                    Softwares premium, indetectáveis e com atualizações semanais. A sua vitória começa aqui.
+                </p>
+
+                <div class="w-full max-w-2xl mx-auto relative group z-20">
+                    <div class="absolute inset-0 bg-purple-500 rounded-full blur opacity-20 group-hover:opacity-40 transition duration-500"></div>
+                    <div class="relative flex items-center bg-[#0a0514] border border-purple-900/50 rounded-full p-2">
+                        <svg class="w-6 h-6 text-gray-500 ml-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" placeholder="O que você procura hoje?" class="flex-1 bg-transparent border-none text-white px-4 py-3 focus:outline-none placeholder-gray-500">
+                        <button class="bg-purple-600 text-white px-8 py-3 rounded-full font-bold hover:bg-purple-500 transition">Buscar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid de Produtos -->
+        <div id="produtos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 py-20 px-8 w-full max-w-6xl perspective-1000 z-20">
+            
+            <div onclick="openModal('aimColorModal')" class="card-3d bg-[#0a0514]/90 border border-purple-900/50 rounded-3xl p-8 cursor-pointer group backdrop-blur-md">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl group-hover:bg-purple-500/20 transition"></div>
+                <div class="card-content relative z-10">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="bg-purple-600 text-white text-xs font-black px-3 py-1 rounded-md uppercase tracking-wider shadow-[0_0_10px_rgba(168,85,247,0.5)]">Mais Vendido</div>
+                        <svg class="w-8 h-8 text-gray-600 group-hover:text-purple-400 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </div>
+                    <h3 class="text-2xl font-black mb-2 text-white">Iso Color Slooted</h3>
+                    <p class="text-gray-400 text-sm mb-6">Ferramenta de ajuste de mira por detecção de cores.</p>
+                    <div class="flex items-end justify-between mt-auto">
+                        <div>
+                            <span class="text-xs text-gray-500 block mb-1">A partir de</span>
+                            <span class="text-3xl font-black text-white">R$ 49<span class="text-lg text-gray-400">,90</span></span>
+                        </div>
+                        <div class="bg-white text-black px-4 py-2 rounded-full font-bold text-sm hover:bg-purple-500 hover:text-white transition">Ver Detalhes</div>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="openModal('espModal')" class="card-3d bg-[#0a0514]/90 border border-purple-900/50 rounded-3xl p-8 cursor-pointer group backdrop-blur-md">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/10 rounded-full blur-3xl group-hover:bg-fuchsia-500/20 transition"></div>
+                <div class="card-content relative z-10">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="bg-fuchsia-600 text-white text-xs font-black px-3 py-1 rounded-md uppercase tracking-wider shadow-[0_0_10px_rgba(217,70,239,0.5)]">Undetected</div>
+                        <svg class="w-8 h-8 text-gray-600 group-hover:text-fuchsia-400 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </div>
+                    <h3 class="text-2xl font-black mb-2 text-white">Iso ESP + Aimbot</h3>
+                    <p class="text-gray-400 text-sm mb-6">Veja inimigos através das paredes com precisão.</p>
+                    <div class="flex items-end justify-between mt-auto">
+                        <div>
+                            <span class="text-xs text-gray-500 block mb-1">A partir de</span>
+                            <span class="text-3xl font-black text-white">R$ 69<span class="text-lg text-gray-400">,90</span></span>
+                        </div>
+                        <div class="bg-white text-black px-4 py-2 rounded-full font-bold text-sm hover:bg-fuchsia-500 hover:text-white transition">Ver Detalhes</div>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="openModal('vipModal')" class="card-3d bg-[#0a0514]/90 border border-purple-900/50 rounded-3xl p-8 cursor-pointer group backdrop-blur-md">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl group-hover:bg-indigo-500/20 transition"></div>
+                <div class="card-content relative z-10">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="bg-indigo-600 text-white text-xs font-black px-3 py-1 rounded-md uppercase tracking-wider shadow-[0_0_10px_rgba(99,102,241,0.5)]">Lifetime</div>
+                        <svg class="w-8 h-8 text-gray-600 group-hover:text-indigo-400 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                    </div>
+                    <h3 class="text-2xl font-black mb-2 text-white">Pacote Iso VIP</h3>
+                    <p class="text-gray-400 text-sm mb-6">Acesso total a todos os cheats para sempre.</p>
+                    <div class="flex items-end justify-between mt-auto">
+                        <div>
+                            <span class="text-xs text-gray-500 block mb-1">Pagamento Único</span>
+                            <span class="text-3xl font-black text-white">R$ 199<span class="text-lg text-gray-400">,90</span></span>
+                        </div>
+                        <div class="bg-white text-black px-4 py-2 rounded-full font-bold text-sm hover:bg-indigo-500 hover:text-white transition">Ver Detalhes</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="border-t border-purple-900/30 bg-[#05020a] py-10 text-center relative z-10">
+        <p class="text-gray-500 text-sm">© 2024 IsoStore. Todos os direitos reservados.</p>
+        <p class="text-gray-600 text-xs mt-2">Este site não é afiliado à Riot Games.</p>
+    </footer>
+
+    <!-- ================= MODAIS DE PRODUTOS ================= -->
+    
+    <!-- Modal Aim Color -->
+    <div id="aimColorModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center modal-overlay transition-opacity duration-300 opacity-0 p-4">
+        <div class="bg-[#0a0514] border border-purple-900/50 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col md:flex-row shadow-2xl overflow-hidden relative">
+            <button onclick="closeModal('aimColorModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl z-30 bg-black/50 w-10 h-10 rounded-full flex items-center justify-center backdrop-blur transition">&times;</button>
+            
+            <div class="w-full md:w-1/2 bg-[#0a0514] relative flex items-center justify-center min-h-[300px] overflow-hidden border-r border-purple-900/30">
+                <video controls playsinline preload="metadata" class="relative z-10 w-full h-full min-h-[300px] max-h-[520px] object-contain">
+                    <source src="assets/videos/aim-color.mp4" type="video/mp4">
+                    Seu navegador nao suporta a reproducao deste video.
+                </video>
+            </div>
+
+            <div class="w-full md:w-1/2 p-8 overflow-y-auto custom-scrollbar relative z-20">
+                <div class="inline-block bg-purple-500/10 border border-purple-500/30 text-purple-400 px-3 py-1 rounded-md text-xs font-bold tracking-widest uppercase mb-4">Mais Vendido</div>
+                <h2 class="text-3xl font-black text-white mb-2">ISO COLOR SLOOTED</h2>
+                <p class="text-gray-400 text-sm mb-6">Software privado com sistema de vagas limitadas.</p>
+                
+                <div class="space-y-6">
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-purple-400">✦</span> Detecção de Cores</h4>
+                        <ul class="feature-list text-sm">
+                            <li>Vermelho</li>
+                            <li>Roxo</li>
+                            <li>Amarelo</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-purple-400">✦</span> Personalização da Mira</h4>
+                        <ul class="feature-list text-sm">
+                            <li>Ponto de destaque: Cabeça, Pescoço e Tronco</li>
+                            <li>Custom Speed</li>
+                            <li>Custom Smooth</li>
+                            <li>Custom FOV</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-purple-400">✦</span> Tecnologia</h4>
+                        <ul class="feature-list text-sm">
+                            <li>Driver exclusivo</li>
+                            <li>Tecnologia de ajuste de mira</li>
+                            <li>Movimentos personalizáveis</li>
+                            <li>Funcionamento por leitura das cores diretamente na tela</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-purple-400">✦</span> Compatibilidade</h4>
+                        <ul class="feature-list text-sm">
+                            <li>Windows 10</li>
+                            <li>Windows 11</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-gray-800 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-gray-500 block mb-1">Preço</span>
+                        <span class="text-3xl font-black text-white">R$ 49<span class="text-lg text-gray-400">,90</span></span>
+                    </div>
+                    <!-- Redirecionamento para o Discord -->
+                    <button onclick="window.open('https://discord.gg/SasEFU6zKk', '_blank')" class="bg-purple-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-purple-500 transition shadow-[0_0_15px_rgba(168,85,247,0.3)]">Comprar Agora</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal ESP + Aimbot -->
+    <div id="espModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center modal-overlay transition-opacity duration-300 opacity-0 p-4">
+        <div class="bg-[#0a0514] border border-purple-900/50 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col md:flex-row shadow-2xl overflow-hidden relative">
+            <button onclick="closeModal('espModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl z-30 bg-black/50 w-10 h-10 rounded-full flex items-center justify-center backdrop-blur transition">&times;</button>
+            
+            <div class="w-full md:w-1/2 bg-[#0a0514] relative flex items-center justify-center min-h-[300px] overflow-hidden border-r border-fuchsia-900/30">
+                <video controls playsinline preload="metadata" class="relative z-10 w-full h-full min-h-[300px] max-h-[520px] object-contain">
+                    <source src="assets/videos/esp-aimbot.mp4" type="video/mp4">
+                    Seu navegador nao suporta a reproducao deste video.
+                </video>
+            </div>
+
+            <div class="w-full md:w-1/2 p-8 overflow-y-auto custom-scrollbar relative z-20">
+                <div class="inline-block bg-fuchsia-500/10 border border-fuchsia-500/30 text-fuchsia-400 px-3 py-1 rounded-md text-xs font-bold tracking-widest uppercase mb-4">Undetected</div>
+                <h2 class="text-3xl font-black text-white mb-2">ISO ESP + AIMBOT</h2>
+                <p class="text-gray-400 text-sm mb-6">Domine o mapa com visão total e precisão absoluta.</p>
+                
+                <div class="space-y-6">
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-fuchsia-400">✦</span> Recursos Visuais (ESP)</h4>
+                        <ul class="feature-list text-sm">
+                            <li>Box ESP (Caixas delimitadoras)</li>
+                            <li>Skeleton ESP (Esqueleto)</li>
+                            <li>Nome e Vida do Inimigo</li>
+                            <li>Distância em metros</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-fuchsia-400">✦</span> Aimbot Avançado</h4>
+                        <ul class="feature-list text-sm">
+                            <li>RCS (Controle de Recuo)</li>
+                            <li>FOV ajustável</li>
+                            <li>Humanização de movimento</li>
+                            <li>Target selection (Priorizar alvo mais próximo)</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-fuchsia-400">✦</span> Personalização</h4>
+                        <ul class="feature-list text-sm">
+                            <li>Mudança de cores para cada elemento</li>
+                            <li>Espessura das linhas ajustável</li>
+                            <li>Filtro para não mostrar aliados</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-gray-800 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-gray-500 block mb-1">Preço</span>
+                        <span class="text-3xl font-black text-white">R$ 69<span class="text-lg text-gray-400">,90</span></span>
+                    </div>
+                    <!-- Redirecionamento para o Discord -->
+                    <button onclick="window.open('https://discord.gg/SasEFU6zKk', '_blank')" class="bg-fuchsia-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-fuchsia-500 transition shadow-[0_0_15px_rgba(217,70,239,0.3)]">Comprar Agora</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pacote VIP -->
+    <div id="vipModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center modal-overlay transition-opacity duration-300 opacity-0 p-4">
+        <div class="bg-[#0a0514] border border-purple-900/50 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col md:flex-row shadow-2xl overflow-hidden relative">
+            <button onclick="closeModal('vipModal')" class="absolute top-4 right-4 text-gray-400 hover:text-white text-3xl z-30 bg-black/50 w-10 h-10 rounded-full flex items-center justify-center backdrop-blur transition">&times;</button>
+            
+            <div class="w-full md:w-1/2 bg-[#0a0514] relative flex items-center justify-center min-h-[300px] overflow-hidden border-r border-indigo-900/30">
+                <video controls playsinline preload="metadata" class="relative z-10 w-full h-full min-h-[300px] max-h-[520px] object-contain">
+                    <source src="assets/videos/pacote-vip.mp4" type="video/mp4">
+                    Seu navegador nao suporta a reproducao deste video.
+                </video>
+            </div>
+
+            <div class="w-full md:w-1/2 p-8 overflow-y-auto custom-scrollbar relative z-20">
+                <div class="inline-block bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 px-3 py-1 rounded-md text-xs font-bold tracking-widest uppercase mb-4 shadow-[0_0_10px_rgba(99,102,241,0.2)]">Pacote Lifetime</div>
+                <h2 class="text-3xl font-black text-white mb-2">ISO PACOTE VIP</h2>
+                <p class="text-gray-400 text-sm mb-6">A experiência definitiva. Todos os produtos, para sempre.</p>
+                
+                <div class="space-y-6">
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-indigo-400">✦</span> O que está incluso?</h4>
+                        <ul class="feature-list text-sm">
+                            <li>Acesso vitalício ao Iso Color Slooted</li>
+                            <li>Acesso vitalício ao Iso ESP + Aimbot</li>
+                            <li>Atualizações gratuitas para sempre</li>
+                            <li>Suporte prioritário no Discord</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-white font-bold mb-2 flex items-center gap-2"><span class="text-indigo-400">✦</span> Vantagens Exclusivas</h4>
+                        <ul class="feature-list text-sm">
+                            <li>Acesso antecipado a novos cheats</li>
+                            <li>HWID Spoofer incluso</li>
+                            <li>Bypass de anti-cheat garantido</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-gray-800 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs text-gray-500 block mb-1">Pagamento Único</span>
+                        <span class="text-3xl font-black text-white">R$ 199<span class="text-lg text-gray-400">,90</span></span>
+                    </div>
+                    <!-- Redirecionamento para o Discord -->
+                    <button onclick="window.open('https://discord.gg/SasEFU6zKk', '_blank')" class="bg-indigo-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-indigo-500 transition shadow-[0_0_15px_rgba(99,102,241,0.3)]">Comprar Agora</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAIS DE SISTEMA ================= -->
+
+    <!-- Modal de Termos -->
+    <div id="termsModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center modal-overlay transition-opacity duration-300 opacity-0 p-4">
+        <div class="bg-[#0a0514] border border-gray-700 rounded-2xl w-full max-w-3xl max-h-[80vh] flex flex-col shadow-2xl relative">
+            <div class="flex justify-between items-center p-6 border-b border-gray-800">
+                <h2 class="text-2xl font-black text-white">Termos de Uso e Responsabilidade</h2>
+                <button onclick="closeModal('termsModal')" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto custom-scrollbar text-gray-400 text-sm leading-relaxed space-y-4">
+                <p><strong class="text-white">1. Isenção de Responsabilidade por Banimentos:</strong> O usuário declara estar ciente de que o uso de softwares de terceiros (cheats) viola os Termos de Serviço dos jogos. A IsoStore NÃO se responsabiliza, sob nenhuma hipótese, caso o usuário seja banido, suspenso ou flagrado por sistemas anti-cheat (como o Vanguard). O risco é inteiramente do comprador.</p>
+                <p><strong class="text-white">2. Política de Não Reembolso:</strong> Devido à natureza digital do produto, não oferecemos reembolsos. Isso inclui, mas não se limita a: erros no PC do usuário, incompatibilidade de sistema, formatação, banimentos, ou arrependimento após a compra.</p>
+                <p><strong class="text-white">3. Riscos de Hardware:</strong> A IsoStore não garante que o software funcionará em todas as configurações de hardware. Não nos responsabilizamos por danos a arquivos de sistema, drivers corrompidos ou qualquer problema decorrente da injeção do software.</p>
+                <p><strong class="text-white">4. Privacidade e Dados:</strong> Dados informados durante o atendimento serão utilizados apenas para tratar da compra e do suporte. Não vendemos dados para terceiros.</p>
+                <p><strong class="text-white">5. Acordo de Uso:</strong> Ao clicar em "Comprar", você concorda com os termos acima. Se não concorda em colocar sua conta de jogo em risco, por favor, não adquira nossos produtos.</p>
+            </div>
+            <div class="p-6 border-t border-gray-800 text-right">
+                <button onclick="closeModal('termsModal')" class="bg-purple-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-purple-500 transition">Eu Entendi e Aceito</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="loginModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center modal-overlay transition-opacity duration-300 opacity-0 p-4">
+        <div class="bg-[#0a0514] border border-purple-900/40 rounded-2xl w-full max-w-md p-8 shadow-[0_0_50px_rgba(168,85,247,0.15)] relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-purple-700 via-fuchsia-500 to-purple-700"></div>
+            <button onclick="closeModal('loginModal')" class="absolute top-4 right-4 text-gray-500 hover:text-white text-2xl transition">&times;</button>
+            
+            <div class="text-center mb-8 mt-2">
+                <h2 class="text-3xl font-black text-white font-logo tracking-wide" id="authTitle">Conta indisponível</h2>
+                <p class="text-gray-400 text-sm mt-2" id="authSubtitle">A hospedagem GitHub Pages aceita apenas arquivos estáticos.</p>
+            </div>
+
+            <p class="text-sm leading-relaxed text-gray-300 text-center mb-6">Login e cadastro precisam de um servidor de backend. Esta versão da loja funciona sem servidor; nenhum dado de conta é enviado ou armazenado.</p>
+
+            <div class="hidden flex gap-4 mb-8 border-b border-gray-800" id="auth-tabs">
+                <button onclick="switchAuthTab('login')" id="tabLogin" class="pb-3 w-1/2 border-b-2 border-purple-500 text-purple-400 font-bold transition text-sm uppercase tracking-wider">Entrar</button>
+                <button onclick="switchAuthTab('register')" id="tabRegister" class="pb-3 w-1/2 border-b-2 border-transparent text-gray-500 hover:text-gray-300 font-bold transition text-sm uppercase tracking-wider">Criar Conta</button>
+            </div>
+
+            <!-- Formulário de Login -->
+            <form id="formLogin" class="hidden" onsubmit="handleLogin(event)">
+                <div class="space-y-5">
+                    <div class="relative">
+                        <svg class="input-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"></path></svg>
+                        <input type="email" id="loginEmail" placeholder="Seu e-mail" class="w-full bg-[#05020a] border border-gray-700 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-purple-500 input-field" required>
+                    </div>
+                    <div class="relative">
+                        <svg class="input-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        <input type="password" id="loginPassword" placeholder="Sua senha" class="w-full bg-[#05020a] border border-gray-700 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-purple-500 input-field" required>
+                    </div>
+                </div>
+                <div class="flex justify-end mt-2 mb-6">
+                    <a href="#" class="text-xs text-purple-400 hover:text-purple-300 transition">Esqueceu a senha?</a>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-purple-700 to-purple-600 text-white py-3.5 rounded-xl font-bold hover:from-purple-600 hover:to-purple-500 transition shadow-[0_0_20px_rgba(168,85,247,0.4)] text-sm uppercase tracking-wider">Acessar Painel</button>
+            </form>
+
+            <!-- Formulário de Registro -->
+            <form id="formRegister" class="hidden" onsubmit="handleRegister(event)">
+                <div class="space-y-4">
+                    <div class="relative">
+                        <svg class="input-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                        <input type="text" id="regName" placeholder="Seu nome" class="w-full bg-[#05020a] border border-gray-700 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-purple-500 input-field" required>
+                    </div>
+                    <div class="relative">
+                        <svg class="input-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"></path></svg>
+                        <input type="email" id="regEmail" placeholder="Seu e-mail" class="w-full bg-[#05020a] border border-gray-700 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-purple-500 input-field" required>
+                    </div>
+                    <div class="relative">
+                        <svg class="input-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        <input type="password" id="regPassword" placeholder="Crie uma senha" class="w-full bg-[#05020a] border border-gray-700 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-purple-500 input-field" required>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 mt-5 mb-6">
+                    <input type="checkbox" id="terms" class="accent-purple-500 w-4 h-4 rounded border-gray-700 bg-[#05020a]" required>
+                    <label for="terms" class="text-xs text-gray-400">Li e aceito os <a href="#" onclick="closeModal('loginModal'); openModal('termsModal');" class="text-purple-400 hover:underline transition">Termos de Uso</a>.</label>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-fuchsia-700 to-fuchsia-600 text-white py-3.5 rounded-xl font-bold hover:from-fuchsia-600 hover:to-fuchsia-500 transition shadow-[0_0_20px_rgba(217,70,239,0.4)] text-sm uppercase tracking-wider">Criar Conta</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript para os Modais, 3D e Login -->
+    <script>
+        const modalCloseTimers = new WeakMap();
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if(!modal) return;
+            
+            clearTimeout(modalCloseTimers.get(modal));
+            modalCloseTimers.delete(modal);
+            modal.classList.remove('hidden');
+            document.querySelectorAll('.modal-overlay video').forEach(video => {
+                if (!modal.contains(video)) {
+                    video.pause();
+                    video.currentTime = 0;
+                }
+            });
+            const video = modal.querySelector('video');
+            if (video) {
+                video.currentTime = 0;
+                const playRequest = video.play();
+                if (playRequest) playRequest.catch(() => {});
+            }
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modal.classList.add('opacity-100');
+            }, 10);
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if(!modal) return;
+            
+            modal.querySelectorAll('video').forEach(video => {
+                video.pause();
+                video.currentTime = 0;
+            });
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0');
+            clearTimeout(modalCloseTimers.get(modal));
+            const closeTimer = setTimeout(() => {
+                modal.classList.add('hidden');
+                modalCloseTimers.delete(modal);
+            }, 300);
+            modalCloseTimers.set(modal, closeTimer);
+        }
+
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', event => {
+                if (event.target === modal) closeModal(modal.id);
+            });
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(modal => closeModal(modal.id));
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth / 2 - e.clientX) / 50;
+            const y = (window.innerHeight / 2 - e.clientY) / 50;
+            document.querySelectorAll('.valo-agent').forEach(el => {
+                const speed = el.dataset.speed || 0.05;
+                el.style.transform = `perspective(1000px) translate3d(${x * speed * 50}px, ${y * speed * 50}px, 0) rotateX(${y * speed * 5}deg) rotateY(${x * speed * 5}deg)`;
+            });
+        });
+
+        const cards = document.querySelectorAll('.card-3d');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                card.style.transform = `perspective(1000px) rotateX(${((y - centerY) / centerY) * -15}deg) rotateY(${((x - centerX) / centerX) * 15}deg) scale3d(1.05, 1.05, 1.05)`;
+                card.style.setProperty('--mouse-x', `${(x / rect.width) * 100}%`);
+                card.style.setProperty('--mouse-y', `${(y / rect.height) * 100}%`);
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)`;
+            });
+        });
+
+    </script>
+</body>
+</html>
